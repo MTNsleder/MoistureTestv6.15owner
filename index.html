@@ -1,0 +1,197 @@
+<!doctype html><html lang=en><head>
+<meta charset=utf-8><title>Moisture Test (Owner)</title>
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel=manifest href=manifest.json><link rel=apple-touch-icon href=apple-touch-icon.png>
+<meta name=apple-mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-status-bar-style content=black-translucent>
+<meta name=theme-color content=#8b0a0a>
+<style>
+:root{--red:#c03232;--pad:14px}*{box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;margin:0;background:#f7f3f3;color:#111}
+header{position:sticky;top:0;background:#fff;border-bottom:1px solid #e5e5e5;padding:calc(8px + env(safe-area-inset-top)) var(--pad) 8px;z-index:10;display:flex;justify-content:center}
+header h1{margin:0;font-size:18px}
+main{max-width:1120px;margin:0 auto;padding:12px var(--pad) 140px}
+fieldset{border:1px solid #e2c7c7;border-radius:12px;background:#fff;margin:12px 0;padding:10px}legend{font-weight:600;padding:0 8px;color:#7d1a1a}
+label{display:block;font-size:14px;margin:8px 0 6px}input,select{width:100%;font-size:16px;padding:10px;border:1px solid #d9b2b2;border-radius:10px;background:#fff}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.btn{display:block;width:100%;padding:12px;font-size:16px;margin:6px 0 0;border:0;border-radius:12px;color:#fff;background:var(--red);cursor:pointer}
+.btn.gray{background:#888}.small{font-size:12px;color:#666}.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.banner{background:#fdecec;border:1px solid #f5bcbc;color:#8a1a1a;border-radius:10px;padding:10px;margin:10px 0}
+.card{background:#fff;border:1px solid #ecd4d4;border-radius:12px;padding:12px}
+.hide{display:none}
+@media (max-width:520px){.row,.row3{grid-template-columns:1fr}}
+.note{margin-top:6px;color:#0b3c8a;font-size:12px}
+</style></head><body>
+<header><h1>Moisture Test (Owner)</h1></header>
+<main>
+
+<fieldset><legend>Team Sync</legend>
+<div class=row3>
+  <div><label>Enable</label><select id=syncEnable><option value=off >Off</option><option value=on selected>On</option></select></div>
+  <div><label>Farm ID</label><input id=farmId></div>
+  <div><label>Device name</label><input id=deviceName placeholder="Device name"></div>
+</div>
+<div class=row3>
+  <div><label>Endpoint URL</label><input id=endpoint></div>
+  <div><label>Shared secret</label><input id=secret placeholder=""></div>
+  <div><label>Auto‑push</label><select id=autoPush><option value=off >Off</option><option value=on selected>On</option></select></div>
+</div>
+<div class=small id=syncStatus></div>
+</fieldset>
+
+<fieldset><legend>Bins/Bags</legend>
+<div class=row>
+  <div class=card>
+    <div class=row>
+      <select id=wbSelect></select>
+      <button class="btn " id=wbAddBin>+ Add bin</button>
+      <button class="btn gray " id=wbRename>Rename</button>
+      <button class="btn gray " id=wbDelete>Delete</button>
+      <button class="btn gray " id=wbClear>Clear</button>
+    </div>
+    <div class=row3 style="margin-top:8px">
+      <div><label>Entry mode</label><select id=entryMode><option value=truck selected>Truck fractions</option><option value=bushels>Bushels</option></select></div>
+      <div id=fractionBox><label>Truck fraction</label><select id=truckFrac><option value="1">1</option><option value="0.75">3/4</option><option value="0.5">1/2</option><option value="0.33">1/3</option><option value="0.25">1/4</option></select></div>
+      <div id=bushelsBox style="display:none"><label>Bushels</label><input id=wbBushels type=number step=1></div>
+    </div>
+    <div class=row3 style="margin-top:8px">
+      <div><label>Truck capacity by crop</label><select id=truckCrop><option value=oats selected>Oats</option><option value=wheat>Wheat</option><option value=barley>Barley</option><option value=canola>Canola</option></select></div>
+      <div><label>Capacity (bu)</label><input id=truckCap type=number step=1></div>
+      <div><label>&nbsp;</label><button class="btn gray" id=saveTruckCap>Save</button></div>
+    </div>
+    <div class=row style="margin-top:8px">
+      <button class=btn id=wbAddSample>Add sample to bin</button>
+      <button class="btn gray" id=wbManualAdd>Add manual log</button>
+    </div>
+    <div id=buPreview class=note></div>
+  </div>
+  <div class=card>
+    <div><b>Active bin:</b> <span id=wbName>—</span></div>
+    <div class=small style="margin-top:6px">Weighted avg: <b class=mono id=wbAvg>—</b>% • Total bu: <span class=mono id=wbTotal>0</span></div>
+    <div id=wbTable style="margin-top:8px;max-height:260px;overflow:auto"></div>
+  </div>
+</div>
+<div class=small id=binSyncMsg></div>
+</fieldset>
+
+<fieldset><legend>Advanced</legend>
+<div class=row><div><label>Show Elevator Offsets</label><select id=showOffsets><option value=off>Off</option><option value=on>On</option></select></div></div>
+<div id=offsetsPanel style="display:none;margin-top:8px">
+  <div class=card>
+    <div class=row>
+      <div>
+        <label>Elevator profile</label>
+        <div class=row>
+          <select id=profile></select>
+          <button class="btn" id=addProfile>+ Add</button>
+          <button class="btn gray" id=renProfile>Rename</button>
+          <button class="btn gray" id=delProfile>Delete</button>
+        </div>
+      </div>
+      <div>
+        <label>Elevator reading (%)</label>
+        <div class=row><input id=elevReading type=number step=0.1 inputmode=decimal placeholder="Elevator %"><button class=btn id=calcFromElev>Use elevator</button></div>
+        <div class=small>Or save a manual offset % for this meter+crop:</div>
+        <div class=row><input id=offsetPercent type=number step=0.1 inputmode=decimal placeholder="Offset % (e.g., 0.5)"><button class=btn id=saveOffset>Save % offset</button></div>
+        <div class=row><button class="btn gray" id=tempClear>Temp clear</button><button class="btn" id=tempRestore>Restore</button></div>
+      </div>
+    </div>
+    <div id=offsetRow class=small style="margin-top:6px;"></div>
+  </div>
+</div>
+</fieldset>
+
+</main>
+<script>
+function jget(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}function jset(k,v){localStorage.setItem(k,JSON.stringify(v))}
+const ROLE='owner';
+function sget(){return jget('syncSettings',null)}function sset(v){jset('syncSettings',v)}
+function syncLoad(defaultOn, defaultAuto){let s=sget(); if(!s){ s={on:defaultOn, farmId:'Rogers Sask', device:'', url:'https://script.google.com/macros/s/AKfycbxLMIUamQ6cITBx7kfwGw0z_Bs4CKH96_Y9_0GkpqyAAIWQxlhgS4NU2RFivxg77Ip9ig/exec', secret:'', auto:defaultAuto}; sset(s);} syncEnable.value=s.on?'on':'off'; farmId.value=s.farmId||''; deviceName.value=s.device||''; endpoint.value=s.url||''; secret.value=s.secret||''; autoPush.value=s.auto?'on':'off';}
+function syncSave(){sset({on:syncEnable.value==='on', farmId:farmId.value.trim(), device:deviceName.value.trim(), url:endpoint.value.trim(), secret:secret.value.trim(), auto:(autoPush.value==='on')});}
+
+[syncEnable,farmId,deviceName,endpoint,secret,autoPush].forEach(el=>el.addEventListener('change',syncSave));
+
+async function push(payload){ const s=sget(); if(!s.on){syncStatus.textContent='Sync OFF'; return null;} if(!s.url||!s.farmId){syncStatus.textContent='Set URL & Farm ID'; return null;}
+  try{ const resp=await fetch(s.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)}); const js=await resp.json(); return js; }catch(e){ syncStatus.textContent='Push failed: '+e; return null; }}
+
+function wbStore(){return jget('wetBins',{})}function wbSave(s){jset('wetBins',s)}
+function localBinNames(){return Object.keys(wbStore())}
+function setLocalBinsFromList(list){ const s=wbStore(); const setNames=new Set(list);
+  Object.keys(s).forEach(n=>{ if(!setNames.has(n)) delete s[n]; });
+  list.forEach(n=>{ if(!s[n]) s[n]={samples:[]}; });
+  wbSave(s);
+}
+function wbRefresh(){const s=wbStore(); if(!Object.keys(s).length){s['Wet Bin 1']={samples:[]}; wbSave(s);} wbSelect.innerHTML=''; Object.keys(s).forEach(n=>{const o=document.createElement('option'); o.value=n; o.textContent=n; wbSelect.appendChild(o);}); if(!s[wbSelect.value]) wbSelect.value=Object.keys(s)[0]; wbName.textContent=wbSelect.value; wbRender();}
+function wbActive(){return wbStore()[wbSelect.value]||{samples:[]}}function wbSetActive(d){const s=wbStore(); s[wbSelect.value]=d; wbSave(s)}
+
+function enableOwnerBinButtons(on){['wbAddBin','wbRename','wbDelete','wbClear'].forEach(id=>{const el=document.getElementById(id); if(!el) return; el.style.display = on ? 'block' : 'none';});}
+wbAddBin && (wbAddBin.onclick=()=>{const s=wbStore(); const name=prompt('New bin/bag name:','Wet Bin '+(Object.keys(s).length+1)); if(!name)return; if(s[name]){alert('Exists');return;} s[name]={samples:[]}; wbSave(s); wbRefresh(); pushBinsList();});
+wbRename && (wbRename.onclick=()=>{const s=wbStore(); const old=wbSelect.value; const name=prompt('Rename bin/bag', old); if(!name||name===old) return; if(s[name]){alert('That name exists');return;} s[name]=s[old]; delete s[old]; wbSave(s); wbSelect.value=name; wbRefresh(); pushBinsList();});
+wbDelete && (wbDelete.onclick=()=>{const s=wbStore(); const name=wbSelect.value; if(!confirm('Delete "'+name+'"? (entries will be removed)')) return; delete s[name]; if(!Object.keys(s).length) s['Wet Bin 1']={samples:[]}; wbSave(s); wbRefresh(); pushBinsList();});
+wbClear && (wbClear.onclick=()=>{if(!confirm('Clear all entries in '+wbSelect.value+'?')) return; const s=wbStore(); s[wbSelect.value]={samples:[]}; wbSave(s); wbRender();});
+wbSelect.onchange=()=>{wbName.textContent=wbSelect.value; wbRender();};
+
+const defaultCaps={oats:2650, canola:1800, barley:1700, wheat:1500};
+function caps(){return jget('truckCaps',{})}function saveCaps(o){jset('truckCaps',o)}function capFor(cr){const c=caps(); return (c[cr]??defaultCaps[cr]??2000)}
+function refreshCapUI(){truckCap.value=capFor(truckCrop.value); updateBuPreview();}
+truckCrop.onchange=refreshCapUI; window.addEventListener('DOMContentLoaded',refreshCapUI);
+saveTruckCap.onclick=()=>{const v=parseFloat(truckCap.value); if(!(v>0)){alert('Enter capacity');return;} const c=caps(); c[truckCrop.value]=v; saveCaps(c); updateBuPreview(); alert('Saved');};
+entryMode.onchange=()=>{const m=entryMode.value; fractionBox.style.display=(m==='truck')?'block':'none'; bushelsBox.style.display=(m==='bushels')?'block':'none'; updateBuPreview();};
+truckFrac.onchange=updateBuPreview; wbBushels.oninput=updateBuPreview;
+function currentBushels(){
+  if(entryMode.value==='bushels') return parseFloat(wbBushels.value)||0;
+  const frac=parseFloat(truckFrac.value)||0;
+  const cap=capFor(truckCrop.value);
+  return Math.round(frac * cap);
+}
+function updateBuPreview(){
+  const bu=currentBushels();
+  if(entryMode.value==='bushels'){
+    buPreview.textContent = bu?(`This will add ~${bu.toFixed(0)} bu.`):'';
+  } else {
+    const cap=capFor(truckCrop.value);
+    const frac=parseFloat(truckFrac.value)||0;
+    buPreview.textContent = frac?(`Truck fraction × capacity (${frac} × ${cap}) → ~${bu.toFixed(0)} bu.`):'';
+  }
+}
+wbAddSample.onclick=()=>wbAddCurrent(true); wbManualAdd.onclick=()=>wbAddCurrent(false);
+function wbAddCurrent(calcBased){ const bu=currentBushels(); if(!(bu>0)){alert('Enter bushels or pick a fraction'); return;} let moist=null; if(calcBased){ alert('For demo build, enter moisture manually.'); const mo=prompt('Moisture % (e.g., 18.7):'); if(mo===null) return; moist=parseFloat(mo)||0; } else { const mo=prompt('Moisture %:'); if(mo===null) return; moist=parseFloat(mo)||0; } const b=wbActive(); b.samples.push({id:crypto.randomUUID(), ts:new Date().toISOString(), moisture:moist, bu:bu, crop:truckCrop.value, source:calcBased?'calc':'manual'}); wbSetActive(b); wbRender(); maybeAutoPush(bu, moist); }
+function wbRender(){ const b=wbActive(); let sum=0,total=0; (b.samples||[]).forEach(r=>{sum+=Number(r.moisture||0)*Number(r.bu||0); total+=Number(r.bu||0)}); const avg=total?sum/total:null; wbAvg.textContent=avg?avg.toFixed(1):'—'; wbTotal.textContent=total||0; if(!b.samples||!b.samples.length){ wbTable.innerHTML='<div class=small>No samples.</div>'; return; } let rows='<table><thead><tr><th>time</th><th>crop</th><th>%</th><th>bu</th><th>actions</th></tr></thead><tbody>'; b.samples.slice().reverse().forEach(r=>{ rows+=`<tr><td>${r.ts.slice(5,16).replace('T',' ')}</td><td>${r.crop||''}</td><td>${Number(r.moisture).toFixed(1)}</td><td>${Number(r.bu).toFixed(0)}</td><td><span class="action" data-act="edit" data-id="${r.id}">edit</span> · <span class="action" data-act="del" data-id="${r.id}">delete</span></td></tr>`; }); rows+='</tbody></table>'; wbTable.innerHTML=rows;
+  Array.from(wbTable.querySelectorAll('.action')).forEach(a=>a.onclick=(ev)=>{ const id=ev.target.getAttribute('data-id'); const act=ev.target.getAttribute('data-act'); const data=wbActive(); const idx=(data.samples||[]).findIndex(x=>x.id===id); if(idx<0) return; if(act==='del'){ if(!confirm('Delete entry?')) return; data.samples.splice(idx,1); wbSetActive(data); wbRender(); } if(act==='edit'){ const e=data.samples[idx]; const mo=prompt('Moisture %', e.moisture); if(mo===null) return; const bu=prompt('Bushels', e.bu); if(bu===null) return; e.moisture=parseFloat(mo)||0; e.bu=parseFloat(bu)||0; data.samples[idx]=e; wbSetActive(data); wbRender(); } }); }
+
+function getProfiles(){return jget('profiles',null)||{'Default':{}}}
+function setProfiles(p){jset('profiles',p)}
+function offsetsForProfile(){const p=getProfiles(); return p[profile.value]||{}}
+function getOffsetRaw(){const o=offsetsForProfile(); return o['919::oats']||0} // demo
+function setOffset(v){const p=getProfiles(); if(!p[profile.value]) p[profile.value]={}; p[profile.value]['919::oats']=v; setProfiles(p)}
+function getTempClear(){return jget('tempClear',{})}
+function setTempClear(t){jset('tempClear',t)}
+function isTempCleared(){const t=getTempClear(); return (t[profile.value]||{})['919::oats']===true}
+function tempClearSet(a){const t=getTempClear(); if(!t[profile.value]) t[profile.value]={}; if(a) t[profile.value]['919::oats']=true; else delete t[profile.value]['919::oats']; setTempClear(t);}
+
+calcFromElev.onclick=()=>{ const elevV=parseFloat(elevReading.value||'NaN'); if(!(elevV>0)){alert('Enter the elevator % reading'); return;} const noOff=13.5; const off=elevV-noOff; setOffset(off); tempClearSet(false); offsetRow.textContent='Offset saved: '+off.toFixed(2)+'%'; };
+saveOffset.onclick=()=>{ const v=parseFloat(offsetPercent.value); if(isNaN(v)){ alert('Enter an offset %, e.g., 0.5'); return; } setOffset(v); tempClearSet(false); offsetRow.textContent='Offset saved: '+v.toFixed(2)+'%'; };
+tempClear.onclick=()=>{ tempClearSet(true); offsetRow.textContent='Offset temporarily cleared'; }
+tempRestore.onclick=()=>{ tempClearSet(false); offsetRow.textContent='Offset restored'; }
+function refreshProfiles(){const p=getProfiles(); profile.innerHTML=''; Object.keys(p).forEach(n=>{const o=document.createElement('option'); o.value=n; o.textContent=n; profile.appendChild(o);}); if(!profile.value){profile.value='Default'; if(!p['Default']){p['Default']={}; setProfiles(p);} } }
+function saveAdvanced(){ const on = showOffsetsSel.value==='on'; offsetsPanel.style.display=on?'block':'none'; }
+
+function pushBinsList(){ if(ROLE!=='owner') return; const list=localBinNames(); const s=sget(); const payload={action:'setBins', farmId:(s.farmId||''), secret:(s.secret||''), bins:list}; push(payload).then(js=>{ binSyncMsg.textContent = (js && js.ok)?'Bins updated ✓':('Bins update failed'); }); }
+async function pullBinsList(){ const s=sget(); if(!s.on) return; if(!s.url||!s.farmId) return; try{ const resp=await fetch(s.url+'?action=getBinsList&farmId='+encodeURIComponent(s.farmId)+'&secret='+(s.secret||'')); const js=await resp.json(); if(js && Array.isArray(js.bins)){ setLocalBinsFromList(js.bins); wbRefresh(); binSyncMsg.textContent='Bins refreshed ✓'; } }catch(e){ }
+
+function maybeAutoPush(bu,moist){ const s=sget(); if(!(s.on && s.auto)) return; const payload={action:'addSample', secret:(s.secret||''), farmId:(s.farmId||''), device:(s.device||'iPhone'), bin:wbSelect.value||'Wet Bin 1', sample:{corrected:(moist||0),bushels:(bu||0)}}; push(payload); }
+pullNow=()=>{ /* stashed */ }
+
+window.addEventListener('DOMContentLoaded',()=>{
+  const DEF_SYNC_ON = true; const DEF_AUTO_ON = true;
+  syncLoad(DEF_SYNC_ON, DEF_AUTO_ON);
+  enableOwnerBinButtons(ROLE==='owner');
+  if(ROLE==='crew'){ pullBinsList(); }
+  wbRefresh();
+  refreshProfiles();
+  saveAdvanced();
+  showOffsets.value='on'==='on'?'on':'off';
+  showOffsets.addEventListener('change',saveAdvanced);
+  refreshCapUI();
+});
+</script>
+</body></html>
